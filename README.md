@@ -6,6 +6,14 @@
 
 ---
 
+## Скриншоты сборки
+
+| GlassHome (Titanium) | OSINT Hub v5.3 | Живой скан (Bento UI) | Стек приватности + Local AI | Orbot Tor + Quad9 DNS |
+| :---: | :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/01_glasshome_launcher.png" width="180" alt="GlassHome Launcher"> | <img src="docs/screenshots/02_osint_hub_home.png" width="180" alt="OSINT Hub Home"> | <img src="docs/screenshots/03_osint_hub_scan.png" width="180" alt="OSINT Hub Scan"> | <img src="docs/screenshots/04_privacy_ai_stack.png" width="180" alt="Privacy and Local AI Stack"> | <img src="docs/screenshots/05_orbot_tor_quad9.png" width="180" alt="Orbot Tor and Quad9 DNS"> |
+
+---
+
 ## Что внутри репозитория
 
 ### 1. `OSINT Hub` v5.3 (`osint-hub/` • APK: `releases/OSINT-Hub-v5.3.apk`)
