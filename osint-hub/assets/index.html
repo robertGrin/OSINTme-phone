@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>OSINT Hub</title>
+<style>
+  :root {
+    --canvas: #09090b;
+    --tile: #111114;
+    --tile2: #17171c;
+    --line: #23232a;
+    --line-hi: #343440;
+    --text: #fafafa;
+    --muted: #8e8e9b;
+    --cyan: #22d3ee;
+    --indigo: #818cf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --violet: #c084fc;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--canvas);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    margin: 0;
+    padding: 14px 12px 40px;
+    min-height: 100vh;
+  }
+
+  /* Bento Top Bar */
+  .top-bento {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .tile {
+    background: var(--tile);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 12px 14px;
+  }
+  .brand-tile {
+    display: flex; align-items: center; gap: 11px;
+    background: radial-gradient(circle at 0% 0%, rgba(34,211,238,0.12), transparent 65%), var(--tile);
+  }
+  .logo {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, #22d3ee, #6366f1);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 16px; color: #09090b;
+    flex-shrink: 0;
+  }
+  .brand-tile h1 { font-size: 16.5px; margin: 0; font-weight: 700; letter-spacing: -0.2px; }
+  .brand-tile span { font-size: 11px; color: var(--muted); display: block; margin-top: 1px; }
+  .api-tile {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-width: 68px; cursor: pointer;
+    background: var(--tile);
+  }
+  .api-tile:active { background: var(--tile2); border-color: var(--line-hi); }
+  .api-tile .ico { font-size: 16px; line-height: 1; }
+  .api-tile .lbl { font-size: 10px; color: var(--cyan); font-weight: 700; margin-top: 3px; letter-spacing: 0.4px; }
+
+  /* Quick Type Bento Strip */
+  .quick-bento {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .qtile {
+    background: var(--tile);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    padding: 8px 9px;
+    font-size: 11.5px;
+    color: #d4d4d8;
+    font-weight: 500;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .qtile:active { background: var(--tile2); border-color: var(--cyan); }
+
+  /* Composer Bento */
+  .composer-tile {
+    background: var(--tile);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 12px;
+    margin-bottom: 8px;
+  }
+  textarea {
+    width: 100%;
+    background: #09090b;
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 11px 12px;
+    font-size: 14.5px;
+    line-height: 1.4;
+    min-height: 74px;
+    resize: vertical;
+    outline: none;
+  }
+  textarea:focus { border-color: var(--cyan); }
+  textarea::placeholder { color: #52525b; }
+
+  .ctrl-bento {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin: 8px 0;
+  }
+  .toggle-tile {
+    background: #0c0c0f;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 8px 10px;
+    display: flex; align-items: center; gap: 7px;
+    font-size: 12px; color: #d4d4d8;
+  }
+  .toggle-tile input { accent-color: var(--cyan); width: 15px; height: 15px; margin: 0; }
+
+  .btn-bento {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 7px;
+  }
+  .btn-go {
+    background: #fafafa; color: #09090b;
+    border: 0; border-radius: 12px;
+    padding: 12px 16px; font-size: 14.5px; font-weight: 800;
+    letter-spacing: -0.1px;
+  }
+  .btn-go:active { transform: scale(0.98); opacity: 0.9; }
+  .btn-go:disabled { opacity: 0.45; }
+  .btn-sec {
+    background: var(--tile2); color: #d4d4d8;
+    border: 1px solid var(--line); border-radius: 12px;
+    padding: 11px 14px; font-size: 13px; font-weight: 600;
+  }
+  .btn-sec:active { background: #27272a; }
+
+  /* History Strip */
+  .hist-strip { display: none; gap: 6px; overflow-x: auto; margin-bottom: 8px; scrollbar-width: none; }
+  .hist-strip::-webkit-scrollbar { display: none; }
+  .hchip {
+    flex: 0 0 auto;
+    background: var(--tile); border: 1px solid var(--line);
+    color: var(--muted); border-radius: 999px;
+    padding: 5px 11px; font-size: 11.5px;
+  }
+
+  /* Status Bar */
+  .status-tile {
+    display: none; align-items: center; gap: 10px;
+    background: var(--tile); border: 1px solid var(--line);
+    border-radius: 14px; padding: 10px 12px; margin-bottom: 8px;
+    font-size: 12.5px; color: #d4d4d8;
+  }
+  .spinner {
+    width: 15px; height: 15px; border-radius: 50%;
+    border: 2px solid #27272a; border-top-color: var(--cyan);
+    animation: spin .75s linear infinite; display: none; flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .actions-bento {
+    display: none;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+
+  /* Result Bento Group */
+  .group {
+    background: var(--tile);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 12px;
+    margin-bottom: 10px;
+    animation: fadeUp .22s ease-out;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .group-hdr {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+    margin-bottom: 10px; padding-bottom: 9px;
+    border-bottom: 1px solid #1d1d24;
+  }
+  .badge {
+    font-size: 10px; font-weight: 800; letter-spacing: 0.6px;
+    text-transform: uppercase; padding: 3px 8px; border-radius: 999px;
+    background: rgba(34,211,238,0.12); color: var(--cyan);
+    border: 1px solid rgba(34,211,238,0.28);
+  }
+  .badge.phone { background: rgba(251,191,36,0.12); color: var(--amber); border-color: rgba(251,191,36,0.3); }
+  .badge.domain { background: rgba(52,211,153,0.12); color: var(--emerald); border-color: rgba(52,211,153,0.3); }
+  .badge.email { background: rgba(251,113,133,0.12); color: var(--rose); border-color: rgba(251,113,133,0.3); }
+  .badge.ip { background: rgba(129,140,248,0.14); color: var(--indigo); border-color: rgba(129,140,248,0.32); }
+  .badge.crypto { background: rgba(250,204,21,0.14); color: #fde047; border-color: rgba(250,204,21,0.32); }
+  .badge.pivot { background: rgba(192,132,252,0.14); color: var(--violet); border-color: rgba(192,132,252,0.32); }
+  .target-name { font-size: 15px; font-weight: 700; word-break: break-all; }
+
+  /* Inner 2-Column Bento Grid */
+  .bento {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin-bottom: 8px;
+  }
+  .btile {
+    background: #0b0b0e;
+    border: 1px solid #1e1e26;
+    border-radius: 13px;
+    padding: 9px 10px;
+    min-width: 0;
+  }
+  .btile.span2 { grid-column: span 2; }
+  .bk { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: #71717a; margin-bottom: 3px; font-weight: 600; }
+  .bv { font-size: 12.8px; color: #e4e4e7; word-break: break-word; line-height: 1.35; }
+  .bv.big { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .bv.cyan { color: var(--cyan); font-weight: 600; }
+  .bv.ok { color: var(--emerald); font-weight: 600; }
+  .bv.warn { color: var(--rose); font-weight: 600; }
+  .bv.amber { color: var(--amber); font-weight: 600; }
+
+  /* 2-Col Platform Bento Grid */
+  .plat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .ptile {
+    background: #0b0b0e;
+    border: 1px solid #1f1f28;
+    border-radius: 12px;
+    padding: 9px 10px;
+    min-width: 0;
+  }
+  .ptile:active { border-color: var(--cyan); background: #14141a; }
+  .ptop { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+  .psite { font-size: 13px; font-weight: 700; color: #fafafa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .parr { font-size: 11px; color: var(--cyan); }
+  .pex { font-size: 11px; color: var(--muted); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+  /* Subdomain / Port chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .chip {
+    background: #16161d; border: 1px solid #272732; color: #a5f3fc;
+    font-size: 11px; padding: 3px 7px; border-radius: 7px; font-family: ui-monospace, monospace;
+  }
+  .chip.cve { color: #fda4af; border-color: rgba(251,113,133,0.35); }
+
+  /* Links Bento Pills */
+  .links-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px; color: #71717a; margin: 6px 0 6px 2px; font-weight: 600; }
+  .links { display: flex; flex-wrap: wrap; gap: 5px; }
+  .pill {
+    background: #14141a; border: 1px solid #272733;
+    color: #d4d4d8; border-radius: 999px;
+    padding: 5px 10px; font-size: 11.5px; font-weight: 500;
+  }
+  .pill:active { background: #272733; color: #fff; }
+  .pill.tor { border-color: rgba(192,132,252,0.4); color: var(--violet); }
+  .pill.vk { border-color: rgba(56,189,248,0.4); color: #7dd3fc; }
+
+  /* Modal */
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 99; padding: 14px; overflow-y: auto; }
+  .modal { background: var(--tile); border: 1px solid var(--line-hi); border-radius: 20px; padding: 16px; max-width: 500px; margin: 16px auto; }
+  .modal h2 { margin: 0 0 6px; font-size: 16px; color: #fafafa; }
+  .modal p { margin: 0 0 12px; font-size: 12px; color: var(--muted); line-height: 1.4; }
+  .fld { margin-bottom: 9px; }
+  .fld label { display: flex; justify-content: space-between; font-size: 11.5px; color: #d4d4d8; margin-bottom: 4px; }
+  .fld label a { color: var(--cyan); text-decoration: underline; }
+  .fld input { width: 100%; background: #09090b; color: #fafafa; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; font-size: 13px; }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 8px; }
+  .tab { background: var(--tile); border: 1px solid var(--line); color: var(--muted); border-radius: 12px; padding: 9px 4px; text-align: center; font-size: 11.5px; font-weight: 700; }
+  .pinp { width: 100%; background: #09090b; color: #fafafa; border: 1px solid var(--line); border-radius: 11px; padding: 10px 11px; font-size: 13.5px; outline: none; }
+  .pinp:focus { border-color: var(--cyan); }
+  .pinp::placeholder { color: #52525b; }
+  .pgrid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .pill.gov { border-color: rgba(52,211,153,0.45); color: #6ee7b7; }
+  .pill.dork { border-color: rgba(34,211,238,0.4); color: #67e8f9; }
+  .tab.active { background: #fafafa; color: #09090b; border-color: #fafafa; }
+  .pane { display: none; }
+  .pane.active { display: block; }
+  .grade { font-size: 28px; font-weight: 900; line-height: 1; }
+  .grade.A, .grade.B { color: var(--emerald); }
+  .grade.C { color: var(--amber); }
+  .grade.D, .grade.F { color: var(--rose); }
+  .tool-out { background: #09090b; border: 1px solid var(--line); border-radius: 11px; padding: 10px; font-family: ui-monospace, monospace; font-size: 12px; color: #a5f3fc; white-space: pre-wrap; word-break: break-all; margin-top: 8px; min-height: 44px; }
+  .tbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+  <div class="top-bento">
+    <div class="tile brand-tile">
+      <div class="logo">◎</div>
+      <div>
+        <h1>OSINT Hub</h1>
+        <span>v5.3 • OSINT + ФИО/Гос + AI</span>
+      </div>
+    </div>
+    <div class="tile api-tile" onclick="openKeys()">
+      <span class="ico">⚙️</span>
+      <span class="lbl">API</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" id="tab_osint" onclick="switchTab('osint')">🔍 OSINT</div>
+    <div class="tab" id="tab_person" onclick="switchTab('person')">🏛️ ФИО/Гос</div>
+    <div class="tab" id="tab_audit" onclick="switchTab('audit')">🛡️ Audit</div>
+    <div class="tab" id="tab_tools" onclick="switchTab('tools')">🧰 Tools</div>
+  </div>
+
+  <div class="pane active" id="pane_osint">
+  <div class="quick-bento">
+    <div class="qtile" onclick="setDemo('+79991234567')">📞 Телефон</div>
+    <div class="qtile" onclick="setDemo('durov')">👤 Ник / VK</div>
+    <div class="qtile" onclick="setDemo('example.com')">🌐 Домен</div>
+    <div class="qtile" onclick="setDemo('1.1.1.1')">📡 IP / Порты</div>
+    <div class="qtile" onclick="setDemo('user@gmail.com')">✉️ Email</div>
+    <div class="qtile" onclick="setDemo('AS13335')">🏢 ASN Сети</div>
+    <div class="qtile" onclick="setDemo('00:1A:2B:3C:4D:5E')">🖧 MAC OUI</div>
+    <div class="qtile" onclick="setDemo('1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa')">₿ Кошелёк</div>
+  </div>
+
+  <div class="composer-tile">
+    <textarea id="q" placeholder="Зацепки (по одной на строку):&#10;+79991234567 / ник / VK / email / домен / IP / кошелёк"></textarea>
+    <div class="ctrl-bento">
+      <label class="toggle-tile"><input type="checkbox" id="piv" checked> Авто-пивот</label>
+      <label class="toggle-tile"><input type="checkbox" id="tor"> Tor (:9050)</label>
+    </div>
+    <div class="btn-bento">
+      <button class="btn-go" id="go" onclick="runScan()">Сканировать</button>
+      <button class="btn-sec" onclick="clearAll()">Сброс</button>
+    </div>
+  </div>
+
+  <div class="hist-strip" id="hist"></div>
+
+  <div class="status-tile" id="statusBar">
+    <div class="spinner" id="spin"></div>
+    <span id="status"></span>
+  </div>
+
+  <div class="actions-bento" id="actions" style="grid-template-columns:1fr 1fr 1fr">
+    <button class="btn-sec" style="border-color:rgba(192,132,252,0.5);color:#d8b4fe" id="aiBtn" onclick="runAi()">🤖 AI-анализ</button>
+    <button class="btn-sec" onclick="copyMd()">📋 Копировать</button>
+    <button class="btn-sec" onclick="saveMd()">💾 Сохранить</button>
+  </div>
+  <div id="aiBox"></div>
+
+  <div id="out"></div>
+  </div>
+
+  <div class="pane" id="pane_person">
+    <div class="composer-tile">
+      <div class="bk" style="margin-bottom:6px">Поиск по ФИО / ключевым словам + Открытые госреестры РФ</div>
+      <input class="pinp" id="p_fio" placeholder="ФИО, организация или ИНН (напр. Иванов Иван Иванович)">
+      <div class="pgrid2">
+        <input class="pinp" id="p_city" placeholder="Город / регион">
+        <input class="pinp" id="p_dob" placeholder="Дата / год рожд.">
+      </div>
+      <input class="pinp" id="p_kw" style="margin-top:6px" placeholder="Ключевые слова (ВУЗ, работа, авто, улица, ник...)">
+      <div class="btn-bento" style="margin-top:8px">
+        <button class="btn-go" onclick="runPersonSearch()">Собрать пробив + Госреестры</button>
+        <button class="btn-sec" onclick="clearPerson()">Сброс</button>
+      </div>
+    </div>
+    <div id="pout"></div>
+  </div>
+
+  <div class="pane" id="pane_audit">
+    <div class="composer-tile">
+      <textarea id="aq" style="min-height:48px" placeholder="Домен, IP или URL для аудита (напр. example.com)"></textarea>
+      <div class="ctrl-bento">
+        <label class="toggle-tile"><input type="checkbox" id="aports"> + TCP Порты (20)</label>
+        <label class="toggle-tile"><input type="checkbox" id="asubs"> + Живые субдомены</label>
+      </div>
+      <div class="btn-bento">
+        <button class="btn-go" id="ago" onclick="runAudit()">Запустить аудит</button>
+        <button class="btn-sec" onclick="document.getElementById('aq').value='';document.getElementById('aout').innerHTML='';">Сброс</button>
+      </div>
+    </div>
+    <div id="astatus" style="font-size:12.5px;color:#8e8e9b;margin:0 0 8px 4px"></div>
+    <div id="aout"></div>
+  </div>
+
+  <div class="pane" id="pane_tools">
+    <div class="composer-tile">
+      <div class="bk">Офлайн White-Hat Toolkit (JWT / Base64 / Hex / Hash / CIDR / Time)</div>
+      <textarea id="tq" style="min-height:70px;margin-top:6px" placeholder="Вставь JWT (eyJ...), Base64, текст, CIDR (192.168.1.0/24) или Unix timestamp"></textarea>
+      <div class="tbtns">
+        <button class="btn-sec" onclick="toolJwt()">🔑 Decode JWT</button>
+        <button class="btn-sec" onclick="toolCidr()">🌐 CIDR Subnet</button>
+        <button class="btn-sec" onclick="toolB64(true)">Encode Base64</button>
+        <button class="btn-sec" onclick="toolB64(false)">Decode Base64</button>
+        <button class="btn-sec" onclick="toolUrl(true)">URL Encode</button>
+        <button class="btn-sec" onclick="toolUrl(false)">URL Decode</button>
+        <button class="btn-sec" onclick="toolHex()">Text → Hex</button>
+        <button class="btn-sec" onclick="toolHash()"># SHA-256</button>
+        <button class="btn-sec" onclick="toolTs()" style="grid-column:span 2">⏱ Unix Timestamp ↔ Дата</button>
+      </div>
+      <div class="tool-out" id="tout">Результат появится здесь (работает полностью офлайн)</div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="keysModal">
+    <div class="modal">
+      <h2>⚙️ Опциональные API (без KYC)</h2>
+      <p><b>Все основные источники работают вообще без ключей и регистраций:</b> 71 площадка, Shodan InternetDB, ip-api (VPN/Proxy/VPS флаги), IPinfo, RIPE BGP, TLS, RDAP, crt.sh, MNP/DEF операторы и блокчейн.<br><br>Ниже — только 3 полностью необязательных ключа, где не нужны ни телефон, ни паспорт (только email):</p>
+      <div class="fld"><label><span>Локальный LLM URL (опционально)</span></label><input id="k_llm_url" placeholder="http://127.0.0.1:8080/v1/chat/completions"></div>
+      <div class="fld"><label><span>VirusTotal (500/день, только email)</span><a onclick="openExt('https://www.virustotal.com/gui/join-us')">Получить ↗</a></label><input id="k_vt" placeholder="x-apikey (опционально)"></div>
+      <div class="fld"><label><span>AbuseIPDB (1000/день, только email)</span><a onclick="openExt('https://www.abuseipdb.com/register')">Получить ↗</a></label><input id="k_abuseipdb" placeholder="API key (опционально)"></div>
+      <div class="fld"><label><span>Hunter.io (25/мес, только email)</span><a onclick="openExt('https://hunter.io/users/sign_up')">Получить ↗</a></label><input id="k_hunter" placeholder="API key (опционально)"></div>
+      <div class="btn-bento" style="margin-top:12px">
+        <button class="btn-go" onclick="saveKeys()">Сохранить</button>
+        <button class="btn-sec" onclick="closeKeys()">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const KEY_IDS = ['llm_url','vt','abuseipdb','hunter'];
+let lastMarkdown = "";
+let lastPromptForPal = "";
+let lastLabel = "case";
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+function setDemo(v) { document.getElementById('q').value = v; document.getElementById('q').focus(); }
+function openExt(u) { window.OsintBridge ? window.OsintBridge.openUrl(u) : window.open(u, "_blank"); }
+
+function loadHist() {
+  try {
+    const arr = JSON.parse(localStorage.getItem('osint_hist') || '[]');
+    const el = document.getElementById('hist');
+    if (!arr.length) { el.style.display = 'none'; return; }
+    el.style.display = 'flex';
+    el.innerHTML = arr.slice(0, 8).map(x => '<span class="hchip" onclick="useHist(\'' + esc(x) + '\')">' + esc(x) + '</span>').join('');
+  } catch(e) {}
+}
+function saveHist(item) {
+  try {
+    let arr = JSON.parse(localStorage.getItem('osint_hist') || '[]');
+    arr = [item, ...arr.filter(x => x !== item)].slice(0, 12);
+    localStorage.setItem('osint_hist', JSON.stringify(arr));
+    loadHist();
+  } catch(e) {}
+}
+function useHist(v) { document.getElementById('q').value = v; }
+
+function setStatus(msg, loading) {
+  const bar = document.getElementById('statusBar');
+  const sp = document.getElementById('spin');
+  if (!msg) { bar.style.display = 'none'; return; }
+  bar.style.display = 'flex';
+  sp.style.display = loading ? 'block' : 'none';
+  document.getElementById('status').textContent = msg;
+}
+
+function clearAll() {
+  document.getElementById('q').value = '';
+  document.getElementById('out').innerHTML = '';
+  document.getElementById('aiBox').innerHTML = '';
+  setStatus('', false);
+  document.getElementById('actions').style.display = 'none';
+  lastMarkdown = "";
+}
+
+function openKeys() {
+  try {
+    const k = JSON.parse(window.OsintBridge ? window.OsintBridge.getApiKeys() : '{}');
+    KEY_IDS.forEach(id => { document.getElementById('k_' + id).value = k[id] || ''; });
+  } catch(e) {}
+  document.getElementById('keysModal').style.display = 'block';
+}
+function closeKeys() { document.getElementById('keysModal').style.display = 'none'; }
+function saveKeys() {
+  const k = {};
+  KEY_IDS.forEach(id => { const v = document.getElementById('k_' + id).value.trim(); if (v) k[id] = v; });
+  if (window.OsintBridge) window.OsintBridge.saveApiKeys(JSON.stringify(k));
+  closeKeys();
+}
+
+function runScan() {
+  const lines = document.getElementById('q').value.split(/\n+/).map(s => s.trim()).filter(Boolean);
+  if (!lines.length) return;
+  lastLabel = lines[0];
+  saveHist(lines[0]);
+  const useTor = document.getElementById('tor').checked;
+  document.getElementById('go').disabled = true;
+  setStatus(useTor ? 'Сканирую через Tor (:9050)...' : 'Сканирую 70+ открытых источников...', true);
+  document.getElementById('out').innerHTML = '';
+  document.getElementById('aiBox').innerHTML = '';
+  document.getElementById('actions').style.display = 'none';
+  window.OsintBridge.scan(JSON.stringify({ targets: lines, pivot: document.getElementById('piv').checked, tor: useTor }));
+}
+
+window.onSharedInput = function(text) { document.getElementById('q').value = text; runScan(); };
+window.onScanResult = function(rawJson) {
+  document.getElementById('go').disabled = false;
+  try {
+    const d = JSON.parse(rawJson);
+    if (d.error) { setStatus('Ошибка: ' + d.error, false); return; }
+    lastMarkdown = d.markdown || "";
+    setStatus('Готово — сущностей: ' + d.results.length, false);
+    document.getElementById('actions').style.display = 'grid';
+    document.getElementById('out').innerHTML = d.results.map(renderCard).join('');
+  } catch(e) { setStatus('Ошибка разбора: ' + e, false); }
+};
+
+function copyMd() { if (lastMarkdown && window.OsintBridge) window.OsintBridge.copyText(lastMarkdown); }
+function saveMd() {
+  if (lastMarkdown && window.OsintBridge) {
+    setStatus('Сохранено: ' + window.OsintBridge.saveReport(lastLabel, lastMarkdown), false);
+  }
+}
+function runAi() {
+  if (!lastMarkdown || !window.OsintBridge) return;
+  const b = document.getElementById('aiBtn');
+  b.disabled = true; b.textContent = '🤖 Думаю...';
+  document.getElementById('aiBox').innerHTML = '<div class="group"><div class="bv cyan">🤖 Qwen2.5-1.5B (127.0.0.1:8080) анализирует отчёт (~30–45 сек)...</div></div>';
+  window.OsintBridge.analyzeAi(lastMarkdown);
+}
+window.onAiResult = function(rawJson) {
+  const b = document.getElementById('aiBtn');
+  b.disabled = false; b.textContent = '🤖 AI-анализ';
+  try {
+    const d = JSON.parse(rawJson);
+    lastPromptForPal = d.prompt_for_pocketpal || lastMarkdown;
+    const isLlm = d.mode === 'llm';
+    const palBtn = !isLlm ? '<button class="btn-go" style="margin-top:10px;width:100%" onclick="window.OsintBridge.sendToPocketPal(lastPromptForPal)">⚡ Открыть в PocketPal AI (Qwen2.5)</button>' : '';
+    document.getElementById('aiBox').innerHTML =
+      '<div class="group" style="border-color:rgba(192,132,252,0.45)">' +
+        '<div class="group-hdr"><span class="badge pivot">' + (isLlm ? 'LOCAL LLM' : 'OFFLINE AI') + '</span><span class="target-name">AI-анализ отчёта</span></div>' +
+        '<div class="bv" style="white-space:pre-wrap;line-height:1.45">' + esc(d.analysis) + '</div>' +
+        palBtn +
+      '</div>';
+  } catch(e) {}
+};
+
+function tile(k, v, cls, span2) {
+  if (v == null || v === '' || (Array.isArray(v) && !v.length)) return '';
+  const txt = Array.isArray(v) ? v.join(', ') : String(v);
+  return '<div class="btile' + (span2 ? ' span2' : '') + '"><div class="bk">' + esc(k) + '</div><div class="bv ' + (cls || '') + '">' + esc(txt) + '</div></div>';
+}
+
+function renderCard(r) {
+  let body = '';
+  if (r.type === 'asn') {
+    body = '<div class="bento">' +
+      tile('Организация (RIPE)', r.holder || '—', 'cyan', true) +
+      tile('Анонсируется?', r.announced ? '✓ Да' : 'Нет', r.announced ? 'ok' : 'warn') +
+      tile('Всего префиксов', r.total_prefixes != null ? r.total_prefixes : '—', 'big cyan') +
+      (r.ipv4_prefixes && r.ipv4_prefixes.length ? '<div class="btile span2"><div class="bk">IPv4 подсети (' + r.ipv4_prefixes.length + ')</div><div class="chips">' +
+        r.ipv4_prefixes.map(p => '<span class="chip">' + esc(p) + '</span>').join('') + '</div></div>' : '') +
+      (r.ipv6_prefixes && r.ipv6_prefixes.length ? '<div class="btile span2"><div class="bk">IPv6 подсети</div><div class="chips">' +
+        r.ipv6_prefixes.slice(0,8).map(p => '<span class="chip">' + esc(p) + '</span>').join('') + '</div></div>' : '') +
+    '</div>';
+  } else if (r.type === 'mac') {
+    body = '<div class="bento">' +
+      tile('Производитель (OUI)', r.vendor || '—', 'ok', true) +
+      tile('Рандомизирован?', r.randomized_local ? '⚠️ Да (Local bit)' : 'Нет (Заводской)', r.randomized_local ? 'amber' : 'cyan') +
+      tile('Тип', r.multicast ? 'Multicast' : 'Unicast') +
+    '</div>';
+  } else if (r.type === 'phone') {
+    const live = r.operator_live || {};
+    body = '<div class="bento">' +
+      tile('Страна', r.country, 'cyan') +
+      tile('Оператор (DEF)', r.operator_offline, live.operator ? '' : 'ok') +
+      (live.operator ? tile('Live MNP Оператор', live.operator + (live.region ? ' • ' + live.region : ''), 'ok', true) : '') +
+      (live.carrier_global ? tile('Global Carrier', live.carrier_global + (live.line_type ? ' [' + live.line_type + ']' : ''), 'ok', true) : '') +
+      tile('Форматы поиска', (r.formats || []).join('  |  '), '', true) +
+      (r.operator_live_note ? tile('Инфо', r.operator_live_note, '', true) : '') +
+    '</div>';
+  } else if (r.type === 'crypto') {
+    body = '<div class="bento">' +
+      tile('Блокчейн', r.chain, 'big amber') +
+      tile('Транзакций', r.tx_count != null ? r.tx_count : '—', 'big cyan') +
+      tile('Баланс', r.balance || '—', 'ok', true) +
+      tile('Всего получено', r.total_received, '', true) +
+    '</div>';
+  } else if (r.type === 'username') {
+    const profs = r.profiles || [];
+    const vk = r.vk_api;
+    body = '<div class="bento">' +
+      tile('Найдено профилей', profs.length + ' / ' + (r.checked_sites || 70), 'big cyan') +
+      tile('Статус', profs.length ? 'Активные следы' : 'Не найдено', profs.length ? 'ok' : '') +
+      (vk ? tile('VK API: ' + (vk.name || ''), [vk.city, vk.country, vk.followers != null ? 'Подписчиков: ' + vk.followers : '', vk.status, vk.site].filter(Boolean).join(' • '), 'cyan', true) : '') +
+    '</div>' +
+    (profs.length ? '<div class="plat-grid">' + profs.map(p => {
+      const ex = p.extra && Object.keys(p.extra).length
+        ? '<div class="pex">' + Object.entries(p.extra).map(([k,v]) => esc(v)).join(' • ') + '</div>' : '';
+      return '<div class="ptile" onclick="openExt(\'' + esc(p.url) + '\')"><div class="ptop"><span class="psite">' + esc(p.site) + '</span><span class="parr">↗</span></div>' + ex + '</div>';
+    }).join('') + '</div>' : '');
+  } else if (r.type === 'domain') {
+    const h = r.http || {}, dns = r.dns || {}, rd = r.rdap || {}, wb = r.wayback || {}, tls = r.tls_cert || {}, vt = r.virustotal;
+    const subs = r.subdomains || [];
+    body = '<div class="bento">' +
+      tile('HTTP / Сервер', (h.status ? 'HTTP ' + h.status : '—') + (h.server ? ' • ' + h.server : ''), 'cyan') +
+      tile('IP адреса', dns.A, 'ok') +
+      tile('Заголовок сайта', h.title, '', true) +
+      tile('Создан (RDAP)', rd.registration ? rd.registration.slice(0,10) : '—') +
+      tile('Истекает (RDAP)', rd.expiration ? rd.expiration.slice(0,10) : '—') +
+      (tls.issuer ? tile('TLS Сертификат', tls.issuer + ' (до ' + (tls.valid_until || '?') + ')', '', true) : '') +
+      (tls.sans && tls.sans.length ? tile('TLS SAN домены', tls.sans.slice(0,8), '', true) : '') +
+      tile('Wayback', wb.timestamp ? wb.timestamp.slice(0,8) : '—') +
+      tile('URLScan / OTX', (r.urlscan_hits != null ? 'US:' + r.urlscan_hits : '') + (r.otx_pulses != null ? ' • OTX:' + r.otx_pulses : '')) +
+      (vt ? tile('VirusTotal', 'Mal:' + (vt.malicious||0) + ' • Susp:' + (vt.suspicious||0) + ' • OK:' + (vt.harmless||0), vt.malicious > 0 ? 'warn' : 'ok', true) : '') +
+      (r.hunter_emails ? tile('Hunter.io emails', r.hunter_emails, 'cyan', true) : '') +
+      (subs.length ? '<div class="btile span2"><div class="bk">Субдомены (' + subs.length + ')</div><div class="chips">' +
+        subs.slice(0, 24).map(s => '<span class="chip">' + esc(s) + '</span>').join('') + '</div></div>' : '') +
+      (r.wayback_urls && r.wayback_urls.length ? tile('Wayback CDX (старые URL)', r.wayback_urls.slice(0, 10).join('\n'), '', true) : '') +
+    '</div>';
+  } else if (r.type === 'ip') {
+    const g = r.geo_asn || {}, vt = r.virustotal;
+    const isRisky = (r.ip_flags || []).some(f => /VPN|Proxy/i.test(f));
+    body = '<div class="bento">' +
+      tile('Локация', [g.country, g.region, g.city].filter(Boolean).join(', ') || '—', 'cyan') +
+      tile('Тип IP (ip-api)', r.ip_flags || '—', isRisky ? 'warn' : 'ok') +
+      tile('ASN / Провайдер', g.org || r.rdap_org || '—', 'ok', true) +
+      tile('BGP Префикс (RIPE)', r.bgp_prefix || '—') +
+      tile('Координаты / TZ', [g.loc, g.timezone].filter(Boolean).join(' • ') || '—') +
+      (r.ports && r.ports.length ? '<div class="btile span2"><div class="bk">Открытые порты (Shodan InternetDB)</div><div class="chips">' +
+        r.ports.map(p => '<span class="chip">' + esc(p) + '</span>').join('') + '</div></div>' : '') +
+      (r.vulns && r.vulns.length ? '<div class="btile span2"><div class="bk">Известные CVE</div><div class="chips">' +
+        r.vulns.slice(0,12).map(v => '<span class="chip cve">' + esc(v) + '</span>').join('') + '</div></div>' : '') +
+      (r.reverse_ip_domains && r.reverse_ip_domains.length ? tile('Соседние домены на IP', r.reverse_ip_domains.slice(0,10), '', true) : '') +
+      tile('PTR', r.ptr) +
+      tile('OTX Pulses', r.otx_pulses != null ? r.otx_pulses : '—') +
+      (r.abuse_score ? tile('AbuseIPDB', r.abuse_score, 'warn', true) : '') +
+      (vt ? tile('VirusTotal', 'Mal:' + (vt.malicious||0) + ' • Susp:' + (vt.suspicious||0) + ' • OK:' + (vt.harmless||0), vt.malicious > 0 ? 'warn' : 'ok', true) : '') +
+    '</div>';
+  } else if (r.type === 'email') {
+    const g = r.gravatar || {};
+    body = '<div class="bento">' +
+      tile('Провайдер', r.mail_provider, r.disposable ? 'warn' : 'cyan') +
+      tile('Одноразовая?', r.disposable ? '⚠️ ДА' : 'Нет', r.disposable ? 'warn' : 'ok') +
+      (r.github_match ? tile('GitHub совпадение', r.github_match, 'ok', true) : '') +
+      (g.displayName || g.preferredUsername ? tile('Gravatar', [g.displayName, g.preferredUsername].filter(Boolean).join(' / '), 'ok', true) : '') +
+      tile('MX записи', r.domain_mx, '', true) +
+      tile('MD5 хеш', r.md5, '', true) +
+    '</div>';
+  } else if (r.type === 'url') {
+    body = '<div class="bento">' +
+      tile('HTTP Статус', r.status, 'big cyan') +
+      tile('Заголовок', r.title || '—') +
+      tile('Очищенная ссылка', r.clean_url, '', true) +
+      tile('Конечный URL', r.final_url, 'ok', true) +
+      (r.redirect_chain && r.redirect_chain.length ? tile('Цепочка редиректов (' + r.redirect_chain.length + ')', r.redirect_chain.join('\n'), 'cyan', true) : '') +
+    '</div>';
+  }
+
+  const links = (r.links || []).map(l => {
+    const cls = /ahmia|onion/i.test(l.name) ? ' tor' : (/vk|max/i.test(l.name) ? ' vk' : '');
+    return '<span class="pill' + cls + '" onclick="openExt(\'' + esc(l.url) + '\')">' + esc(l.name) + ' ↗</span>';
+  }).join('');
+
+  return '<div class="group">' +
+    '<div class="group-hdr">' +
+      '<span class="badge ' + esc(r.type) + '">' + esc(r.type) + '</span>' +
+      (r.depth > 0 ? '<span class="badge pivot">pivot</span>' : '') +
+      '<span class="target-name">' + esc(r.target) + '</span>' +
+    '</div>' +
+    body +
+    (links ? '<div class="links-lbl">Быстрый поиск и переходы</div><div class="links">' + links + '</div>' : '') +
+  '</div>';
+}
+
+loadHist();
+
+function switchTab(name) {
+  ['osint','person','audit','tools'].forEach(t => {
+    document.getElementById('tab_' + t).classList.toggle('active', t === name);
+    document.getElementById('pane_' + t).classList.toggle('active', t === name);
+  });
+}
+
+function translitRu(s) {
+  const m = {а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'shch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
+  return String(s || '').split('').map(ch => {
+    const low = ch.toLowerCase();
+    if (!(low in m)) return ch;
+    const t = m[low];
+    return ch !== low ? (t.charAt(0).toUpperCase() + t.slice(1)) : t;
+  }).join('');
+}
+
+function clearPerson() {
+  ['p_fio','p_city','p_dob','p_kw'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('pout').innerHTML = '';
+}
+
+function copyAndOpen(copyStr, url) {
+  if (copyStr && window.OsintBridge) window.OsintBridge.copyText(copyStr);
+  openExt(url);
+}
+
+let lastPersonMd = '';
+let lastPersonLabel = 'person';
+
+function runPersonSearch() {
+  const fio = document.getElementById('p_fio').value.trim();
+  const city = document.getElementById('p_city').value.trim();
+  const dob = document.getElementById('p_dob').value.trim();
+  const kwRaw = document.getElementById('p_kw').value.trim();
+  if (!fio && !kwRaw) return;
+
+  const kws = kwRaw ? kwRaw.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean) : [];
+  const exactParts = [];
+  if (fio) exactParts.push('"' + fio + '"');
+  if (city) exactParts.push('"' + city + '"');
+  if (dob) exactParts.push('"' + dob + '"');
+  kws.forEach(k => exactParts.push(k.includes(' ') ? '"' + k + '"' : k));
+  const qExact = exactParts.join(' ');
+  const qLoose = [fio, city, dob, ...kws].filter(Boolean).join(' ');
+
+  const fioLat = translitRu(fio);
+  const qLat = [fioLat ? '"' + fioLat + '"' : '', city ? translitRu(city) : '', dob, ...kws.map(translitRu)].filter(Boolean).join(' ');
+  const fioWords = fio.split(/\s+/).filter(Boolean);
+  const initials = fioWords.length >= 2 ? (fioWords[0] + ' ' + fioWords.slice(1).map(w => w[0] + '.').join('')) : '';
+  const clipForm = [fio, dob, city].filter(Boolean).join(' ');
+  const enc = encodeURIComponent;
+
+  const govLinks = [
+    { n: '🏛️ ФССП (Приставы)', u: 'https://fssp.gov.ru/iss/ip', cp: clipForm },
+    { n: '💼 ФНС Прозрачный бизнес', u: 'https://pb.nalog.ru/search.html#quick-search?query=' + enc(fio || qLoose) },
+    { n: '🏢 ФНС ЕГРЮЛ / ЕГРИП', u: 'https://egrul.nalog.ru/', cp: fio },
+    { n: '⚖️ Федресурс (Банкротства)', u: 'https://bankrot.fedresurs.ru/bankrupts?searchString=' + enc(fio || qLoose) },
+    { n: '⚖️ КАД Арбитр', u: 'https://kad.arbitr.ru/', cp: fio },
+    { n: '⚖️ ГАС Правосудие', u: 'https://bsr.sudrf.ru/bigs/portal.html', cp: fio },
+    { n: '🏛️ Мосгорсуд', u: 'https://mos-gorsud.ru/search?participant=' + enc(fio || qLoose) },
+    { n: '📜 СудАкт (Решения)', u: 'https://yandex.ru/search/?text=' + enc('site:sudact.ru ' + qExact) },
+    { n: '📜 Реестр залогов', u: 'https://www.reestr-zalogov.ru/search/index', cp: clipForm },
+    { n: '📜 Наследственные дела', u: 'https://notariat.ru/ru-ru/help/probate-cases/', cp: clipForm },
+    { n: '🚨 МВД Розыск', u: 'https://xn--b1aew.xn--p1ai/wanted', cp: fio },
+    { n: '🧾 Проверка самозанятого', u: 'https://npd.nalog.ru/check-status/', cp: fio },
+    { n: '📊 Rusprofile', u: 'https://www.rusprofile.ru/search?query=' + enc(fio || qLoose) },
+    { n: '📊 Checko', u: 'https://checko.ru/search?query=' + enc(fio || qLoose) },
+    { n: '📊 List-Org', u: 'https://www.list-org.com/search?val=' + enc(fio || qLoose) }
+  ];
+
+  const dorkLinks = [
+    { n: 'Яндекс (точное)', u: 'https://yandex.ru/search/?text=' + enc(qExact) },
+    { n: 'Google (точное)', u: 'https://www.google.com/search?q=' + enc(qExact) },
+    { n: 'Brave Search', u: 'https://search.brave.com/search?q=' + enc(qExact) },
+    { n: 'DuckDuckGo', u: 'https://duckduckgo.com/?q=' + enc(qExact) },
+    { n: 'Широкий (без кавычек)', u: 'https://yandex.ru/search/?text=' + enc(qLoose) },
+    { n: 'Соцсети (VK/OK/TG/IG)', u: 'https://yandex.ru/search/?text=' + enc(qExact + ' (site:vk.com | site:ok.ru | site:t.me | site:instagram.com)') },
+    { n: 'VK Поиск', u: 'https://vk.com/search?c%5Bq%5D=' + enc([fio, city].filter(Boolean).join(' ')) },
+    { n: 'Документы (PDF/DOCX/XLS)', u: 'https://www.google.com/search?q=' + enc(qExact + ' (filetype:pdf OR filetype:docx OR filetype:xlsx)') },
+    { n: 'Госсайты / Закупки', u: 'https://yandex.ru/search/?text=' + enc(qExact + ' (site:gov.ru | site:nalog.ru | site:zakupki.gov.ru)') },
+    { n: 'Объявления / Отзывы', u: 'https://yandex.ru/search/?text=' + enc(qExact + ' (site:avito.ru | site:2gis.ru | site:pikabu.ru | site:otzovik.com)') },
+    { n: 'Латиница (Google)', u: 'https://www.google.com/search?q=' + enc(qLat) },
+    { n: 'GitHub / LinkedIn (Lat)', u: 'https://www.google.com/search?q=' + enc(qLat + ' (site:github.com OR site:linkedin.com)') }
+  ];
+  if (initials) {
+    dorkLinks.push({ n: 'По инициалам (' + initials + ')', u: 'https://yandex.ru/search/?text=' + enc('"' + initials + '" ' + [city, dob, ...kws].filter(Boolean).join(' ')) });
+  }
+
+  lastPersonLabel = fio || kws[0] || 'person';
+  lastPersonMd = '# ФИО / Госреестры: ' + lastPersonLabel + '\n' +
+    '- Точный запрос: `' + qExact + '`\n' +
+    (fioLat ? '- Латиница: `' + fioLat + '`\n' : '') +
+    (city ? '- Город/Регион: ' + city + '\n' : '') +
+    (dob ? '- Дата/Год: ' + dob + '\n' : '') +
+    (kws.length ? '- Ключевые слова: ' + kws.join(', ') + '\n' : '') +
+    '\n## Госреестры\n' + govLinks.map(l => '- [' + l.n + '](' + l.u + ')').join('\n') +
+    '\n\n## Поисковые дорки\n' + dorkLinks.map(l => '- [' + l.n + '](' + l.u + ')').join('\n');
+
+  const mkGovBtn = l => l.cp
+    ? '<span class="pill gov" onclick="copyAndOpen(\'' + esc(l.cp) + '\',\'' + esc(l.u) + '\')">' + esc(l.n) + ' ↗</span>'
+    : '<span class="pill gov" onclick="openExt(\'' + esc(l.u) + '\')">' + esc(l.n) + ' ↗</span>';
+  const mkDorkBtn = l => '<span class="pill dork" onclick="openExt(\'' + esc(l.u) + '\')">' + esc(l.n) + ' ↗</span>';
+
+  document.getElementById('pout').innerHTML =
+    '<div class="group">' +
+      '<div class="group-hdr"><span class="badge domain">ФИО + КЛЮЧИ</span><span class="target-name">' + esc(lastPersonLabel) + '</span></div>' +
+      '<div class="bento">' +
+        tile('Точный запрос', qExact, 'cyan', true) +
+        tile('Транслит (Lat)', fioLat || '—') +
+        tile('Инициалы', initials || '—') +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">' +
+        '<button class="btn-sec" onclick="window.OsintBridge && window.OsintBridge.copyText(\'' + esc(clipForm) + '\')">📋 Копировать ФИО</button>' +
+        '<button class="btn-sec" onclick="window.OsintBridge && alert(\'Сохранено: \' + window.OsintBridge.saveReport(lastPersonLabel, lastPersonMd))">💾 Сохранить досье</button>' +
+      '</div>' +
+      '<div class="links-lbl">🏛️ Официальные госреестры РФ (на формах с капчей ФИО само копируется в буфер)</div>' +
+      '<div class="links">' + govLinks.map(mkGovBtn).join('') + '</div>' +
+      '<div class="links-lbl" style="margin-top:10px">🔎 Умный поиск по ФИО + ключевым словам</div>' +
+      '<div class="links">' + dorkLinks.map(mkDorkBtn).join('') + '</div>' +
+    '</div>';
+}
+
+function runAudit() {
+  const val = document.getElementById('aq').value.trim();
+  if (!val) return;
+  document.getElementById('ago').disabled = true;
+  document.getElementById('astatus').textContent = 'Проверяю заголовки, TLS, стек, robots/security.txt, SPF/DMARC...';
+  document.getElementById('aout').innerHTML = '';
+  const useTor = document.getElementById('tor').checked;
+  const doPorts = document.getElementById('aports').checked;
+  const doSubs = document.getElementById('asubs').checked;
+  window.OsintBridge.audit(JSON.stringify({ target: val, tor: useTor, ports: doPorts, subs: doSubs }));
+}
+
+window.onAuditResult = function(rawJson) {
+  document.getElementById('ago').disabled = false;
+  try {
+    const d = JSON.parse(rawJson);
+    if (d.error) { document.getElementById('astatus').textContent = 'Ошибка: ' + d.error; return; }
+    document.getElementById('astatus').textContent = 'Аудит завершён: ' + d.domain;
+    const hdrs = (d.headers_audit || []).map(h =>
+      tile(h.name, h.present ? '✓ ' + h.value : '✗ Отсутствует', h.present ? 'ok' : 'warn')
+    ).join('');
+    const tls = d.tls || {}, dns = d.dns_security || {}, pub = d.public_files || {};
+    const html = '<div class="group">' +
+      '<div class="group-hdr"><span class="badge domain">AUDIT</span><span class="target-name">' + esc(d.domain) + '</span></div>' +
+      '<div class="bento">' +
+        '<div class="btile"><div class="bk">Оценка защиты</div><div class="grade ' + esc(d.grade) + '">' + esc(d.grade) + ' <span style="font-size:13px;color:#8e8e9b">(' + d.score + '/100)</span></div></div>' +
+        tile('HTTP / URL', 'HTTP ' + d.status + ' • ' + (d.final_url || ''), 'cyan') +
+        (d.tech && d.tech.length ? '<div class="btile span2"><div class="bk">Стек технологий</div><div class="chips">' + d.tech.map(t => '<span class="chip">' + esc(t) + '</span>').join('') + '</div></div>' : '') +
+        hdrs +
+        (d.findings && d.findings.length ? tile('⚠️ Находки (утечки / CORS / Cookies)', d.findings.join('\n'), 'warn', true) : tile('Утечки / CORS / Cookies', 'Явных проблем не найдено', 'ok', true)) +
+        (tls.protocol ? tile('TLS Протокол / Шифр', tls.protocol + ' • ' + (tls.cipher || ''), 'cyan', true) : '') +
+        (tls.issuer ? tile('Сертификат до ' + (tls.valid_until || '?'), tls.issuer, '', true) : '') +
+        tile('SPF', dns.spf, (dns.spf || '').includes('v=spf1') ? 'ok' : 'warn', true) +
+        tile('DMARC', dns.dmarc, (dns.dmarc || '').includes('v=DMARC1') ? 'ok' : 'warn', true) +
+        (dns.caa && dns.caa.length ? tile('CAA записи', dns.caa, '', true) : '') +
+        (pub.robots_txt ? tile('robots.txt', pub.robots_txt, '', true) : '') +
+        (pub.security_txt ? tile('security.txt', pub.security_txt, 'ok', true) : '') +
+        (pub.sitemap_xml ? tile('sitemap.xml', pub.sitemap_xml) : '') +
+        (d.open_ports ? '<div class="btile span2"><div class="bk">Открытые TCP порты (' + d.open_ports.length + ')</div>' +
+          (d.open_ports.length ? '<div class="chips">' + d.open_ports.map(p => '<span class="chip">' + esc(p.port) + (p.banner ? ' • ' + esc(p.banner.slice(0,28)) : '') + '</span>').join('') + '</div>' : '<div class="bv">Открытых портов из топ-20 не найдено</div>') + '</div>' : '') +
+        (d.live_subdomains ? tile('Живые субдомены (' + d.live_subdomains.length + ')', d.live_subdomains.length ? d.live_subdomains.join('\n') : 'Не найдено', d.live_subdomains.length ? 'ok' : '', true) : '') +
+      '</div></div>';
+    document.getElementById('aout').innerHTML = html;
+  } catch (e) { document.getElementById('astatus').textContent = 'Ошибка разбора: ' + e; }
+};
+
+function setToolOut(s) { document.getElementById('tout').textContent = s; }
+function toolJwt() {
+  try {
+    const raw = document.getElementById('tq').value.trim();
+    const parts = raw.split('.');
+    if (parts.length < 2) throw 'Не похоже на JWT (нужно header.payload.sig)';
+    const dec = p => JSON.parse(decodeURIComponent(escape(atob(p.replace(/-/g,'+').replace(/_/g,'/')))));
+    const h = dec(parts[0]), pl = dec(parts[1]);
+    let expNote = '';
+    if (pl.exp) expNote = '\n[exp]: ' + new Date(pl.exp * 1000).toISOString() + (Date.now()/1000 > pl.exp ? ' (EXPIRED)' : ' (VALID)');
+    setToolOut('HEADER:\n' + JSON.stringify(h, null, 2) + '\n\nPAYLOAD:\n' + JSON.stringify(pl, null, 2) + expNote);
+  } catch (e) { setToolOut('Ошибка JWT: ' + e); }
+}
+function toolB64(encMode) {
+  try {
+    const v = document.getElementById('tq').value;
+    setToolOut(encMode ? btoa(unescape(encodeURIComponent(v))) : decodeURIComponent(escape(atob(v.trim()))));
+  } catch (e) { setToolOut('Ошибка Base64: ' + e); }
+}
+function toolUrl(encMode) {
+  try {
+    const v = document.getElementById('tq').value;
+    setToolOut(encMode ? encodeURIComponent(v) : decodeURIComponent(v));
+  } catch (e) { setToolOut('Ошибка URL: ' + e); }
+}
+function toolHex() {
+  const v = document.getElementById('tq').value;
+  setToolOut(Array.from(new TextEncoder().encode(v)).map(b => b.toString(16).padStart(2,'0')).join(' '));
+}
+async function toolHash() {
+  try {
+    const data = new TextEncoder().encode(document.getElementById('tq').value);
+    const buf = await crypto.subtle.digest('SHA-256', data);
+    const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+    setToolOut('SHA-256:\n' + hex);
+  } catch (e) { setToolOut('Ошибка SHA-256: ' + e); }
+}
+function toolCidr() {
+  try {
+    const raw = document.getElementById('tq').value.trim();
+    const m = raw.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)\/(\d+)$/);
+    if (!m) throw 'Формат: 192.168.1.0/24';
+    const ip = ((+m[1]<<24)|(+m[2]<<16)|(+m[3]<<8)|+m[4]) >>> 0;
+    const pfx = +m[5];
+    if (pfx < 0 || pfx > 32) throw 'Маска должна быть 0..32';
+    const mask = pfx === 0 ? 0 : (0xffffffff << (32 - pfx)) >>> 0;
+    const net = (ip & mask) >>> 0;
+    const bcast = (net | (~mask >>> 0)) >>> 0;
+    const fmt = n => [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255].join('.');
+    const hosts = pfx >= 31 ? Math.pow(2, 32 - pfx) : Math.pow(2, 32 - pfx) - 2;
+    setToolOut('Network:   ' + fmt(net) + '/' + pfx + '\nNetmask:   ' + fmt(mask) + '\nBroadcast: ' + fmt(bcast) + '\nRange:     ' + fmt(net+1) + ' — ' + fmt(bcast-1) + '\nHosts:     ' + hosts);
+  } catch (e) { setToolOut('Ошибка CIDR: ' + e); }
+}
+function toolTs() {
+  const v = document.getElementById('tq').value.trim();
+  if (!v) { const now = Math.floor(Date.now()/1000); setToolOut('Now Unix: ' + now + '\nUTC: ' + new Date(now*1000).toISOString()); return; }
+  if (/^\d{10,13}$/.test(v)) {
+    const ms = v.length === 13 ? +v : +v * 1000;
+    setToolOut('UTC:   ' + new Date(ms).toISOString() + '\nLocal: ' + new Date(ms).toString());
+  } else {
+    const d = Date.parse(v);
+    setToolOut(isNaN(d) ? 'Введи Unix timestamp (10 цифр) или дату YYYY-MM-DD' : 'Unix (sec): ' + Math.floor(d/1000) + '\nUTC: ' + new Date(d).toISOString());
+  }
+}
+</script>
+</body>
+</html>

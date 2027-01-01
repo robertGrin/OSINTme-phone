@@ -1,0 +1,10 @@
+.DS_Store
+*.keystore
+*.jks
+*.idsig
+build/
+dumps/
+*.gguf
+*.img
+*.pac
+android-sdk/
